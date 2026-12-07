@@ -40,6 +40,8 @@ const DEFAULT_FILTERS: PropertyFilters = {
 };
 const ABIDJAN_CENTER = { latitude: 5.3599517, longitude: -4.0082563 };
 const NEARBY_RADIUS_OPTIONS = [1, 5, 15, 30];
+// Desktop map: buttons sit in a column on the right edge.
+const DESKTOP_POPUP_PADDING = { top: 16, right: 72, bottom: 16, left: 16 };
 
 function getDistanceKm(
   a: { latitude: number; longitude: number },
@@ -170,6 +172,15 @@ function CartePageContent() {
   const mobileSheetSnaps = useMemo(() => {
     if (!mobileSheetBounds) return [];
     return [mobileSheetBounds.full, mobileSheetBounds.mid, mobileSheetBounds.collapsed];
+  }, [mobileSheetBounds]);
+
+  // Map card must stay below the search bar, left of the button column and above the collapsed sheet.
+  const mobilePopupPadding = useMemo(() => {
+    const sheetSpace =
+      mobileSheetBounds && typeof window !== "undefined"
+        ? Math.max(16, window.innerHeight - mobileSheetBounds.collapsed + 12)
+        : 160;
+    return { top: 76, right: 72, bottom: sheetSpace, left: 12 };
   }, [mobileSheetBounds]);
 
   const clampMobileSheetTop = (value: number) => {
@@ -1045,6 +1056,7 @@ function CartePageContent() {
                   zoomDelta={zoomDelta}
                   onSelect={(property) => setSelectedId(property.id)}
                   showLayerToggle={false}
+                  popupPadding={mobilePopupPadding}
                   className="h-full min-h-[100svh]"
                 />
               )}
@@ -1271,6 +1283,7 @@ function CartePageContent() {
                   zoomSignal={zoomSignal}
                   zoomDelta={zoomDelta}
                   onSelect={(property) => setSelectedId(property.id)}
+                  popupPadding={DESKTOP_POPUP_PADDING}
                   className="min-h-[62vh] flex-1 lg:h-full lg:min-h-0"
                 />
               )}

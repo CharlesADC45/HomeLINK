@@ -11,6 +11,7 @@ import {
   FiGrid,
   FiMapPin,
   FiSearch,
+  FiSliders,
   FiX,
 } from "react-icons/fi";
 import { adminNavItems } from "@/lib/adminNav";
@@ -477,15 +478,17 @@ function TopBarContent({
                   onClick={homeSearch.onOpenFilters}
                   initial={{ width: 0, opacity: 0, scale: 0.9 }}
                   animate={{
-                    width: compactHomeSearch ? 0 : 92,
+                    width: compactHomeSearch ? 0 : 40,
                     opacity: compactHomeSearch ? 0 : 1,
                     scale: compactHomeSearch ? 0.9 : 1,
                   }}
                   exit={{ width: 0, opacity: 0, scale: 0.9 }}
                   transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-                  className="shrink-0 overflow-hidden rounded-full border border-neutral-200 px-0 py-2.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+                  className="inline-flex h-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+                  aria-label="Filtres"
+                  title="Filtres"
                 >
-                  Filtres
+                  <FiSliders className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
                 </motion.button>
               )}
             </AnimatePresence>

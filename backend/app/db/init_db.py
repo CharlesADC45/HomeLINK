@@ -254,6 +254,19 @@ def _ensure_bootstrap_super_admin() -> None:
         db.close()
 
 
+def _replace_legacy_demo_photos() -> None:
+    from app.db.seed_demo import LEGACY_DEMO_PHOTO_REPLACEMENTS
+
+    if "property_photos" not in inspect(engine).get_table_names():
+        return
+    with engine.begin() as connection:
+        for old_url, new_url in LEGACY_DEMO_PHOTO_REPLACEMENTS.items():
+            connection.execute(
+                text("UPDATE property_photos SET url = :new_url WHERE url = :old_url"),
+                {"new_url": new_url, "old_url": old_url},
+            )
+
+
 def _ensure_visit_access_expiry_column() -> None:
     inspector = inspect(engine)
     if "visit_access_payments" not in inspector.get_table_names():
@@ -289,5 +302,6 @@ def init_db() -> None:
     _ensure_property_payment_columns()
     _ensure_login_guard_columns()
     _ensure_visit_access_expiry_column()
+    _replace_legacy_demo_photos()
     _seed_default_feature_modules()
     _ensure_bootstrap_super_admin()

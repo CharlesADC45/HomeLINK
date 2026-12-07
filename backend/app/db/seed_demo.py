@@ -17,24 +17,37 @@ DEMO_OWNER_PHONE = "+22501010101"
 DEMO_OWNER_PASSWORD = "demo1234"
 DEMO_360_PANORAMA = "https://pannellum.org/images/alma.jpg"
 
+def _pexels(photo_id: str) -> str:
+    return f"https://images.pexels.com/photos/{photo_id}/pexels-photo-{photo_id}.jpeg?auto=compress&cs=tinysrgb&w=1200"
+
+
+# Earlier seed covers that showed people or the sea instead of a building -> building photo.
+# Applied to existing rows by init_db._replace_legacy_demo_photos.
+LEGACY_DEMO_PHOTO_REPLACEMENTS = {
+    _pexels("4392276"): _pexels("2462015"),
+    _pexels("4392270"): _pexels("323705"),
+    _pexels("4392272"): _pexels("2102587"),
+    _pexels("4392278"): _pexels("1115804"),
+}
+
 PHOTO_SETS = {
     "studio": [
-        "https://images.pexels.com/photos/4392276/pexels-photo-4392276.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        "https://images.pexels.com/photos/2462015/pexels-photo-2462015.jpeg?auto=compress&cs=tinysrgb&w=1200",
         "https://images.pexels.com/photos/1457842/pexels-photo-1457842.jpeg?auto=compress&cs=tinysrgb&w=1200",
         "https://images.pexels.com/photos/271618/pexels-photo-271618.jpeg?auto=compress&cs=tinysrgb&w=1200",
     ],
     "appartement": [
-        "https://images.pexels.com/photos/4392270/pexels-photo-4392270.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        "https://images.pexels.com/photos/323705/pexels-photo-323705.jpeg?auto=compress&cs=tinysrgb&w=1200",
         "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1200",
         "https://images.pexels.com/photos/259588/pexels-photo-259588.jpeg?auto=compress&cs=tinysrgb&w=1200",
     ],
     "maison": [
-        "https://images.pexels.com/photos/4392272/pexels-photo-4392272.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        "https://images.pexels.com/photos/2102587/pexels-photo-2102587.jpeg?auto=compress&cs=tinysrgb&w=1200",
         "https://images.pexels.com/photos/106399/pexels-photo-106399.jpeg?auto=compress&cs=tinysrgb&w=1200",
         "https://images.pexels.com/photos/280222/pexels-photo-280222.jpeg?auto=compress&cs=tinysrgb&w=1200",
     ],
     "villa": [
-        "https://images.pexels.com/photos/4392278/pexels-photo-4392278.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        "https://images.pexels.com/photos/1115804/pexels-photo-1115804.jpeg?auto=compress&cs=tinysrgb&w=1200",
         "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1200",
         "https://images.pexels.com/photos/323780/pexels-photo-323780.jpeg?auto=compress&cs=tinysrgb&w=1200",
     ],

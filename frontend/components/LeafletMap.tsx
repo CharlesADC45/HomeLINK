@@ -25,7 +25,11 @@ type Props = {
   onFitBounds?: () => void;
   className?: string;
   showLayerToggle?: boolean;
+  /** Space (px) the property popup must keep free on each side, e.g. for overlaid search bar or buttons. */
+  popupPadding?: { top: number; right: number; bottom: number; left: number };
 };
+
+const DEFAULT_POPUP_PADDING = { top: 16, right: 16, bottom: 16, left: 16 };
 
 const DEFAULT_CENTER: [number, number] = [5.34, -3.99]; // Abidjan
 const CLUSTER_GRID_SIZE = 60;
@@ -59,38 +63,46 @@ type MarkerPreviewLabels = {
   sqm: string;
 };
 
+// Line icons (Lucide shapes) inlined because the popup is plain HTML, not React.
+const CARD_ICONS = {
+  bed: '<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/>',
+  bath: '<path d="M10 4 8 6"/><path d="M17 19v2"/><path d="M2 12h20"/><path d="M7 19v2"/><path d="M9 5 7.6 3.6A2.1 2.1 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
+  area: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+} as const;
+
+function cardIcon(name: keyof typeof CARD_ICONS) {
+  return `<svg class="yeloo-map-card__icon" viewBox="0 0 24 24" aria-hidden="true">${CARD_ICONS[name]}</svg>`;
+}
+
 function buildMarkerPreview(property: Property, labels: MarkerPreviewLabels) {
-  const title = escapeHtml(property.title || "Villa contemporaine");
+  const title = escapeHtml(property.title || "Logement");
   const detailsUrl = escapeHtml(`/logements/${encodeURIComponent(property.id)}`);
-  const price = `${formatPrice(property.price)} FCFA`;
-  const rooms = typeof property.rooms === "number" ? property.rooms : "—";
-  const bathrooms = typeof property.bathrooms === "number" ? property.bathrooms : "—";
-  const surface = typeof property.surfaceM2 === "number" ? property.surfaceM2 : "—";
+  const price = escapeHtml(formatPrice(property.price));
+  const period = escapeHtml(property.pricePeriod || "mois");
   const location = escapeHtml(property.neighborhood || property.city || "Abidjan");
+  const facts = [
+    typeof property.rooms === "number" ? `${cardIcon("bed")}<strong>${property.rooms}</strong> ${escapeHtml(labels.beds)}` : "",
+    typeof property.bathrooms === "number" ? `${cardIcon("bath")}<strong>${property.bathrooms}</strong> ${escapeHtml(labels.baths)}` : "",
+    typeof property.surfaceM2 === "number" ? `${cardIcon("area")}<strong>${property.surfaceM2}</strong> ${escapeHtml(labels.sqm)}` : "",
+  ].filter(Boolean);
   const verifiedBadge = property.ownerIsVerified || property.isVerified
-    ? `<div class="imc-hover-card__verified"><span class="imc-hover-card__verified-icon"></span><span>${escapeHtml(labels.verified)}</span></div>`
+    ? `<span class="yeloo-map-card__badge">${cardIcon("check")}${escapeHtml(labels.verified)}</span>`
     : "";
 
   return `
-    <a class="imc-hover-card" href="${detailsUrl}" aria-label="${title}">
-      <div class="imc-hover-card__media">
-        <img src="${property.imageUrl}" alt="${title}" class="imc-hover-card__image" />
+    <a class="yeloo-map-card" href="${detailsUrl}" aria-label="${title}">
+      <div class="yeloo-map-card__media">
+        <img src="${escapeHtml(property.imageUrl)}" alt="" loading="lazy" />
+        ${verifiedBadge}
       </div>
-      <div class="imc-hover-card__body">
-        <div class="imc-hover-card__heading">
-          <h3 class="imc-hover-card__title">${title}</h3>
-          <p class="imc-hover-card__location"><svg class="imc-hover-card__pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>${location}</p>
-        </div>
-        <div class="imc-hover-card__side">
-          <p class="imc-hover-card__price">${price}</p>
-          <div class="imc-hover-card__meta">
-            <span><span class="imc-hover-card__meta-icon imc-hover-card__meta-icon--bed"></span><strong>${rooms}</strong><small>${escapeHtml(labels.beds)}</small></span>
-            <span><span class="imc-hover-card__meta-icon imc-hover-card__meta-icon--bath"></span><strong>${bathrooms}</strong><small>${escapeHtml(labels.baths)}</small></span>
-            <span><span class="imc-hover-card__meta-icon imc-hover-card__meta-icon--area"></span><strong>${surface}</strong><small>${escapeHtml(labels.sqm)}</small></span>
-          </div>
-        </div>
+      <div class="yeloo-map-card__body">
+        <p class="yeloo-map-card__price">${price}&nbsp;FCFA <span>/ ${period}</span></p>
+        <h3 class="yeloo-map-card__title">${title}</h3>
+        <p class="yeloo-map-card__location">${cardIcon("pin")}${location}</p>
+        ${facts.length ? `<div class="yeloo-map-card__facts">${facts.map((fact) => `<span>${fact}</span>`).join("")}</div>` : ""}
       </div>
-      ${verifiedBadge ? `<div class="imc-hover-card__footer">${verifiedBadge}</div>` : ""}
     </a>
   `;
 }
@@ -106,6 +118,7 @@ export function LeafletMap({
   onFitBounds,
   className,
   showLayerToggle = true,
+  popupPadding = DEFAULT_POPUP_PADDING,
 }: Props) {
   const t = useT();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -120,15 +133,37 @@ export function LeafletMap({
   const renderMarkersRef = useRef<(() => void) | null>(null);
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [isSatellite, setIsSatellite] = useState(false);
+  // Flips once Leaflet has loaded, so the marker effect runs again with a map to draw on.
+  const [isMapReady, setIsMapReady] = useState(false);
+  // `t` is a new function on every render, so memoise on the label strings themselves:
+  // a new labels object makes every marker (and the open card) get rebuilt.
+  const verifiedLabel = t("verified");
+  const bedsLabel = t("beds");
+  const bathsLabel = t("baths");
+  const sqmLabel = t("sqm");
   const previewLabels = useMemo<MarkerPreviewLabels>(
-    () => ({
-      verified: t("verified"),
-      beds: t("beds"),
-      baths: t("baths"),
-      sqm: t("sqm"),
-    }),
-    [t]
+    () => ({ verified: verifiedLabel, beds: bedsLabel, baths: bathsLabel, sqm: sqmLabel }),
+    [verifiedLabel, bedsLabel, bathsLabel, sqmLabel]
   );
+
+  // Read through refs so a parent re-render (new callback or padding object) does not rebuild every
+  // marker, which would close the open property card.
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
+  const popupPaddingRef = useRef(popupPadding);
+  popupPaddingRef.current = popupPadding;
+
+  // Keeps the card clear of the overlays: autoPan moves the map until the card fits inside the padding.
+  const popupOptions = (leaflet: typeof import("leaflet")) => ({
+    offset: leaflet.point(0, -16),
+    className: "imc-hover-tooltip yeloo-map-popup",
+    closeButton: false,
+    autoPan: true,
+    autoPanPaddingTopLeft: leaflet.point(popupPaddingRef.current.left, popupPaddingRef.current.top),
+    autoPanPaddingBottomRight: leaflet.point(popupPaddingRef.current.right, popupPaddingRef.current.bottom),
+  });
 
   const openMarkerPopup = (marker: LeafletMarker) => {
     const map = mapRef.current;
@@ -158,6 +193,7 @@ export function LeafletMap({
 
       const map = leaflet.map(containerRef.current, { zoomControl: false }).setView(DEFAULT_CENTER, 12);
       mapRef.current = map;
+      setIsMapReady(true);
 
       streetLayerRef.current = leaflet
         .tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -314,15 +350,10 @@ export function LeafletMap({
 
           marker.on("click", () => {
             openMarkerPopup(marker);
-            onSelect?.(p);
+            onSelectRef.current?.(p);
           });
 
-          marker.bindPopup(buildMarkerPreview(p, previewLabels), {
-            offset: leaflet.point(0, -16),
-            className: "imc-hover-tooltip imc-map-popup",
-            closeButton: false,
-            autoPan: true,
-          });
+          marker.bindPopup(buildMarkerPreview(p, previewLabels), popupOptions(leaflet));
 
           markersRef.current.push(marker);
           markerByPropertyIdRef.current.set(p.id, marker);
@@ -400,15 +431,10 @@ export function LeafletMap({
           if (isSingle) {
             marker.on("click", () => {
               openMarkerPopup(marker);
-              onSelect?.(first);
+              onSelectRef.current?.(first);
             });
 
-            marker.bindPopup(buildMarkerPreview(first, previewLabels), {
-              offset: leaflet.point(0, -16),
-              className: "imc-hover-tooltip imc-map-popup",
-              closeButton: false,
-              autoPan: true,
-            });
+            marker.bindPopup(buildMarkerPreview(first, previewLabels), popupOptions(leaflet));
 
             markerByPropertyIdRef.current.set(first.id, marker);
           } else {
@@ -434,6 +460,12 @@ export function LeafletMap({
       }
 
       boundsRef.current = bounds.isValid() ? bounds : null;
+
+      // Markers are recreated on zoom and data changes; keep the selected property's card open.
+      const selectedMarker = selectedIdRef.current
+        ? markerByPropertyIdRef.current.get(selectedIdRef.current)
+        : undefined;
+      if (selectedMarker) openMarkerPopup(selectedMarker);
     };
 
     renderMarkersRef.current();
@@ -441,7 +473,7 @@ export function LeafletMap({
     return () => {
       renderMarkersRef.current = null;
     };
-  }, [properties, selectedId, onSelect, userLocation, previewLabels]);
+  }, [properties, selectedId, userLocation, previewLabels, isMapReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -457,11 +489,9 @@ export function LeafletMap({
 
     const openSelectedPopup = () => {
       if (mapRef.current !== map) return;
-      if (markerByPropertyIdRef.current.get(selectedId) !== marker) return;
-      if (!marker.getPopup()) return;
-      if (!(marker as LeafletMarker & { _map?: LeafletMapInstance | null })._map) return;
-
-      openMarkerPopup(marker);
+      // Look the marker up again: it may have been recreated since this effect ran.
+      const current = markerByPropertyIdRef.current.get(selectedId);
+      if (current) openMarkerPopup(current);
     };
 
     map.panTo(marker.getLatLng(), { animate: true, duration: 0.35 });
@@ -480,7 +510,7 @@ export function LeafletMap({
     const bounds = boundsRef.current;
     if (!map || userLocation || !bounds || !bounds.isValid()) return;
     map.fitBounds(bounds.pad(0.2));
-  }, [properties, userLocation]);
+  }, [properties, userLocation, isMapReady]);
 
   useEffect(() => {
     const map = mapRef.current;

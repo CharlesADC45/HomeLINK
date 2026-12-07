@@ -52,7 +52,11 @@ export const useProperties = () => {
 
     fetchProperties(controller.signal)
       .then((data) => {
-        setProperties(data);
+        // Keep the same array when nothing changed: a new one makes the map rebuild its markers,
+        // re-fit its bounds and close the open property card every 20 s.
+        setProperties((current) =>
+          JSON.stringify(current) === JSON.stringify(data) ? current : data
+        );
         setError(null);
       })
       .catch((err: Error) => {
